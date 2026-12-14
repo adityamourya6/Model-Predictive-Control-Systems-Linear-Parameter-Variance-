@@ -1,4 +1,3 @@
-
 import numpy as np
 import matplotlib.pyplot as plt
 import support_files_car_general as sfc_g
@@ -126,7 +125,9 @@ for i in range(0,sim_length-1):
     # ht=np.array([-0.05,-0.07,-0.15])
     ######################### Constraints #####################################
     try:
-        du=solve_qp(Hdb,ft,G,ht)
+        du=solve_qp(Hdb,ft,G,ht,solver="quadprog")
+        if du is None:
+            raise RuntimeError(f"Infeasible control problem at step {i}")
         du=np.transpose([du])
         # print(du)
         # exit()
@@ -184,6 +185,10 @@ for i in range(0,sim_length-1):
 frame_amount=len(X_ani)
 lf=constants['lf']
 lr=constants['lr']
+
+position_error = np.hypot(statesTotal[:, 4] - X_ref, statesTotal[:, 5] - Y_ref)
+print("Samples / duration (s) / position RMSE (m) / peak (m):",
+      len(t), t[-1], np.sqrt(np.mean(position_error**2)), position_error.max())
 
 def update_plot(num):
     hz=constants['hz']
@@ -259,9 +264,9 @@ else:
 ax1.axes.get_xaxis().set_visible(False)
 ax1.axes.get_yaxis().set_visible(False)
 
-bbox_props_x_dot=dict(boxstyle='square',fc=(0.9,0.9,0.9),ec='b',lw='1')
-bbox_props_steer_angle=dict(boxstyle='square',fc=(0.9,0.9,0.9),ec='r',lw='1')
-bbox_props_angle=dict(boxstyle='square',fc=(0.9,0.9,0.9),ec='k',lw='1')
+bbox_props_x_dot=dict(boxstyle='square',fc=(0.9,0.9,0.9),ec='b',lw=1)
+bbox_props_steer_angle=dict(boxstyle='square',fc=(0.9,0.9,0.9),ec='r',lw=1)
+bbox_props_angle=dict(boxstyle='square',fc=(0.9,0.9,0.9),ec='k',lw=1)
 
 neutral_line=ax1.plot([-50,50],[0,0],'k',linewidth=1)
 car_1_body,=ax1.plot([],[],'k',linewidth=3)
@@ -287,7 +292,7 @@ yaw_angle_word=ax1.text(4.2,1.6,'Psi',size='10',color='k',bbox=bbox_props_angle)
 ax2=fig.add_subplot(gs[0:3,9:12],facecolor=(0.9,0.9,0.9))
 x_dot_reference=ax2.plot(t,x_dot_ref,'-b',linewidth=1)
 x_dot,=ax2.plot([],[],'-r',linewidth=1)
-plt.title('© Mark Misin Engineering')
+plt.title('Â© Mark Misin Engineering')
 ax2.spines['bottom'].set_position(('data',-9999999))
 ax2.yaxis.tick_right()
 ax2.grid(True)
